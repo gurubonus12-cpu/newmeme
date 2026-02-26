@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro Sniper V5</title>
+    <style>
+        :root {
+            /* Midnight & Saffron Premium Palette */
+            --bg-deep: #050505;
+            --glass-bg: rgba(20, 20, 22, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #fcfcfc;
+            --text-dim: #a1a1aa;
+            --saffron-accent: #f59e0b;
+            --saffron-glow: rgba(245, 158, 11, 0.3);
+            --profit-green: #10b981;
+            --stop-red: #ef4444;
+            --radius-xl: 20px;
+            --radius-md: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            padding: 0 0 100px 0;
+            -webkit-font-smoothing: antialiased;
+            background-image: radial-gradient(circle at 50% 0%, var(--saffron-glow) 0%, transparent 50%);
+        }
+
+        /* --- Scan Cycle Progress Bar --- */
+        #scanProgressContainer {
+            width: 100%; height: 4px; background: #222; position: fixed; top: 0; left: 0; z-index: 9999;
+        }
+        #scanProgressBar {
+            height: 100%; width: 0%; background: var(--saffron-accent); transition: width 0.1s linear;
+        }
+
+        /* --- Header --- */
+        header {
+            position: sticky; top: 0; z-index: 1000;
+            background: rgba(5, 5, 5, 0.8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            padding: 20px; border-bottom: 1px solid var(--glass-border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        
+        .header-title { display: flex; flex-direction: column; }
+        h1 { font-size: 22px; font-weight: 800; letter-spacing: 0.5px; color: var(--text-main); }
+        .subtitle { font-size: 12px; color: var(--saffron-accent); font-weight: 600; text-transform: uppercase; margin-top: 2px;}
+
+        .pulse-ring {
+            width: 12px; height: 12px; border-radius: 50%; background: #3f3f46;
+            box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+        }
+        .pulse-ring.active {
+            background: var(--saffron-accent);
+            animation: pulse 1.5s infinite cubic-bezier(0.66, 0, 0, 1);
+        }
+
+        @keyframes pulse {
+            to { box-shadow: 0 0 0 15px rgba(245, 158, 11, 0); }
+        }
+
+        /* --- Card Layout --- */
+        .feed-container { padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+
+        .sniper-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-xl);
+            padding: 20px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 15px; }
+        .coin-info { display: flex; flex-direction: column; }
+        .coin-symbol { font-size: 20px; font-weight: 800; color: var(--saffron-accent); }
+        .coin-name { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+        
+        .pump-badge {
+            background: rgba(16, 185, 129, 0.15); color: var(--profit-green);
+            padding: 6px 10px; border-radius: 8px; font-weight: 800; font-size: 14px;
+        }
+
+        .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px; }
+        .data-box { background: rgba(0,0,0,0.4); padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--glass-border); }
+        .data-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+        .data-value { font-size: 14px; font-weight: 700; font-family: monospace; }
+        
+        .c-green { color: var(--profit-green); }
+        .c-red { color: var(--stop-red); }
+
+        .actions { display: flex; gap: 10px; }
+        .btn {
+            flex: 1; padding: 14px; border-radius: var(--radius-md); font-size: 14px; font-weight: 700;
+            border: none; cursor: pointer; display: flex; justify-content: center; align-items: center;
+            transition: all 0.2s;
+        }
+        .btn-snipe { background: var(--saffron-accent); color: #000; }
+        .btn-snipe:active { transform: scale(0.96); opacity: 0.8; }
+        .btn-chart { background: transparent; border: 1px solid var(--glass-border); color: var(--text-main); text-decoration: none; }
+
+        /* --- Bottom Nav --- */
+        .bottom-dock {
+            position: fixed; bottom: 0; left: 0; width: 100%; padding: 15px 20px 25px 20px;
+            background: linear-gradient(to top, #000 60%, transparent);
+            z-index: 1000; display: flex; justify-content: center;
+        }
+        .master-switch {
+            width: 100%; max-width: 400px; padding: 18px; border-radius: 100px; border: none;
+            font-size: 15px; font-weight: 800; letter-spacing: 1px;
+            background: #fff; color: #000; cursor: pointer;
+            box-shadow: 0 4px 20px rgba(255,255,255,0.2);
+        }
+        .master-switch.active { background: var(--stop-red); color: #fff; box-shadow: 0 4px 20px rgba(239, 68, 68, 0.3); }
+
+        .system-msg { text-align: center; color: var(--text-dim); font-size: 13px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="scanProgressContainer"><div id="scanProgressBar"></div></div>
+
+    <header>
+        <div class="header-title">
+            <h1>Sniper V5</h1>
+            <span class="subtitle" id="topStatus">Offline</span>
+        </div>
+        <div class="pulse-ring" id="statusPulse"></div>
+    </header>
+
+    <div class="feed-container" id="feedContainer">
+        <div class="system-msg">Press Start to hunt high-profit pairs.</div>
+    </div>
+
+    <div class="bottom-dock">
+        <button class="master-switch" id="masterSwitch">INITIALIZE SCANNER</button>
+    </div>
+
+    <script>
+        const API_URL = 'https://api.dexscreener.com/latest/dex/search?q=pump'; 
+        const SCAN_CYCLE_MS = 3500; // 3.5 seconds: Perfect balance of speed and avoiding API bans
+        
+        // Instant Profit Filters
+        const MIN_LIQUIDITY = 5000; 
+        const MIN_VOLUME = 10000;   
+        const MIN_PUMP_PERCENT = 5; 
+
+        let scanTimer = null;
+        let progressTimer = null;
+        let isRunning = false;
+        let knownTokens = new Set();
+        let currentHash = "";
+
+        const masterSwitch = document.getElementById('masterSwitch');
+        const statusPulse = document.getElementById('statusPulse');
+        const topStatus = document.getElementById('topStatus');
+        const feedContainer = document.getElementById('feedContainer');
+        const progressBar = document.getElementById('scanProgressBar');
+
+        const formatMoney = (val) => val < 0.0001 ? `$${val.toFixed(7)}` : `$${val.toFixed(4)}`;
+        const formatShort = (val) => new Intl.NumberFormat('en-US', { notation: "compact" }).format(val || 0);
+
+        window.copyCA = function(address, btnElement) {
+            navigator.clipboard.writeText(address).then(() => {
+                const originalText = btnElement.innerText;
+                btnElement.innerText = "CA SECURED ✓";
+                btnElement.style.background = "var(--profit-green)";
+                btnElement.style.color = "#fff";
+                setTimeout(() => {
+                    btnElement.innerText = originalText;
+                    btnElement.style.background = "var(--saffron-accent)";
+                    btnElement.style.color = "#000";
+                }, 2000);
+            });
+        };
+
+        function startProgressAnimation() {
+            let width = 0;
+            clearInterval(progressTimer);
+            progressTimer = setInterval(() => {
+                width += (100 / (SCAN_CYCLE_MS / 100));
+                progressBar.style.width = `${Math.min(width, 100)}%`;
+                if(width >= 100) width = 0;
+            }, 100);
+        }
+
+        async function executeScan() {
+            if (!isRunning) return;
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error("API Cooldown");
+                
+                const data = await response.json();
+                const now = Date.now();
+
+                // Filter for profit momentum
+                let winners = data.pairs.filter(p => 
+                    p.chainId === 'solana' && 
+                    p.pairCreatedAt && 
+                    (now - p.pairCreatedAt) < (24 * 60 * 60 * 1000) &&
+                    p.liquidity?.usd >= MIN_LIQUIDITY &&
+                    p.volume?.h1 >= MIN_VOLUME &&
+                    p.priceChange?.h1 >= MIN_PUMP_PERCENT
+                );
+
+                winners.sort((a, b) => b.volume?.h1 - a.volume?.h1);
+                
+                const newHash = winners.map(p => p.baseToken.address).join('');
+                if (newHash === currentHash) return; // Prevent UI flicker if data hasn't changed
+                currentHash = newHash;
+
+                if(winners.length === 0) {
+                    feedContainer.innerHTML = `<div class="system-msg">Scanning... No coins currently meet the high-profit criteria.</div>`;
+                    topStatus.innerText = `Waiting for momentum...`;
+                    return;
+                }
+
+                let html = "";
+                winners.forEach(pair => {
+                    const address = pair.baseToken.address;
+                    const price = parseFloat(pair.priceUsd);
+                    const tpPrice = price + (price * 1.0); // +100%
+                    const slPrice = price - (price * 0.20); // -20%
+                    
+                    if (!knownTokens.has(address) && knownTokens.size > 0) {
+                        new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU').play().catch(()=>{});
+                    }
+                    knownTokens.add(address);
+
+                    html += `
+                        <div class="sniper-card">
+                            <div class="card-top">
+                                <div class="coin-info">
+                                    <div class="coin-symbol">${pair.baseToken.symbol}</div>
+                                    <div class="coin-name">Vol: $${formatShort(pair.volume?.h1)} • Liq: $${formatShort(pair.liquidity?.usd)}</div>
+                                </div>
+                                <div class="pump-badge">▲ ${pair.priceChange?.h1}%</div>
+                            </div>
+                            
+                            <div class="data-grid">
+                                <div class="data-box">
+                                    <div class="data-label">Entry Price</div>
+                                    <div class="data-value">${formatMoney(price)}</div>
+                                </div>
+                                <div class="data-box">
+                                    <div class="data-label">Auto TP (2x)</div>
+                                    <div class="data-value c-green">${formatMoney(tpPrice)}</div>
+                                </div>
+                            </div>
+
+                            <div class="actions">
+                                <button class="btn btn-snipe" onclick="copyCA('${address}', this)">SNIPE CONTRACT</button>
+                                <a href="${pair.url}" target="_blank" class="btn btn-chart">Chart</a>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                feedContainer.innerHTML = html;
+                topStatus.innerText = `Tracking ${winners.length} Active Runners`;
+                
+            } catch (err) {
+                topStatus.innerText = "API Cooldown Mode...";
+            }
+        }
+
+        masterSwitch.addEventListener('click', () => {
+            if (!isRunning) {
+                isRunning = true;
+                masterSwitch.innerText = "HALT SCANNER";
+                masterSwitch.classList.add('active');
+                statusPulse.classList.add('active');
+                
+                executeScan(); 
+                startProgressAnimation();
+                scanTimer = setInterval(executeScan, SCAN_CYCLE_MS);
+            } else {
+                isRunning = false;
+                masterSwitch.innerText = "INITIALIZE SCANNER";
+                masterSwitch.classList.remove('active');
+                statusPulse.classList.remove('active');
+                topStatus.innerText = "Offline";
+                clearInterval(scanTimer);
+                clearInterval(progressTimer);
+                progressBar.style.width = "0%";
+                currentHash = ""; 
+            }
+        });
+    </script>
+</body>
+</html>
